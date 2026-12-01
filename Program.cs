@@ -134,6 +134,8 @@ namespace KeepAwake
 
             private void ApplySleepState()
             {
+                _keepDisplayItem.Enabled = _isAwakeEnabled;
+
                 if (_isAwakeEnabled)
                 {
                     uint flags = ES_CONTINUOUS | ES_SYSTEM_REQUIRED;
