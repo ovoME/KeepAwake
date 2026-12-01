@@ -12,7 +12,7 @@ namespace KeepAwakeSetup
     internal static class Installer
     {
         private const string AppName = "KeepAwake";
-        private const string AppVersion = "1.0.4";
+        private const string AppVersion = "1.0.5";
         private const string RepoUrl = "https://github.com/ovoME/KeepAwake";
         private const string RunRegistryPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
         private const string SettingsRegistryPath = @"Software\KeepAwake";
@@ -84,7 +84,11 @@ namespace KeepAwakeSetup
                     Size = new Size(95, 25)
                 };
                 _langCombo.Items.AddRange(new object[] { "简体中文", "English" });
-                _langCombo.SelectedIndex = 0;
+                string uiLang = System.Globalization.CultureInfo.CurrentUICulture.Name;
+                bool isSimplifiedChinese = uiLang.StartsWith("zh-Hans", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(uiLang, "zh-CN", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(uiLang, "zh-SG", StringComparison.OrdinalIgnoreCase);
+                _langCombo.SelectedIndex = isSimplifiedChinese ? 0 : 1;
                 _langCombo.SelectedIndexChanged += (s, e) => ApplyLanguage();
 
                 _pathLabel = new Label
