@@ -288,7 +288,7 @@ namespace KeepAwakeSetup
             {
                 if (key == null) return;
                 key.SetValue("DisplayName", "KeepAwake 托盘防休眠小工具");
-                key.SetValue("DisplayVersion", "1.0.0");
+                key.SetValue("DisplayVersion", "1.0.2");
                 key.SetValue("Publisher", "KeepAwake");
                 key.SetValue("InstallLocation", installDir);
                 key.SetValue("DisplayIcon", exePath);

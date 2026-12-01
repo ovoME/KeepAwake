@@ -12,6 +12,7 @@ namespace KeepAwake
     {
         private const string AppName = "KeepAwake";
         private const string RunRegistryPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
+        private const string SettingsRegistryPath = @"Software\KeepAwake";
 
         [DllImport("kernel32.dll", CharSet = CharSet.Auto, SetLastError = true)]
         private static extern uint SetThreadExecutionState(uint esFlags);
@@ -55,17 +56,20 @@ namespace KeepAwake
 
             public TrayApplicationContext()
             {
+                _isAwakeEnabled = LoadSetting("AwakeEnabled", true);
+                _keepDisplayOn = LoadSetting("KeepDisplayOn", true);
+
                 _activeIcon = CreateTrayIcon(true);
                 _pausedIcon = CreateTrayIcon(false);
 
                 _toggleAwakeItem = new ToolStripMenuItem("启用防休眠", null, OnToggleAwake)
                 {
-                    Checked = true
+                    Checked = _isAwakeEnabled
                 };
 
                 _keepDisplayItem = new ToolStripMenuItem("同时保持屏幕常亮", null, OnToggleKeepDisplay)
                 {
-                    Checked = true
+                    Checked = _keepDisplayOn
                 };
 
                 _autoStartItem = new ToolStripMenuItem("开机自启动", null, OnToggleAutoStart)
@@ -110,6 +114,7 @@ namespace KeepAwake
             {
                 _isAwakeEnabled = !_isAwakeEnabled;
                 _toggleAwakeItem.Checked = _isAwakeEnabled;
+                SaveSetting("AwakeEnabled", _isAwakeEnabled);
                 ApplySleepState();
             }
 
@@ -117,6 +122,7 @@ namespace KeepAwake
             {
                 _keepDisplayOn = !_keepDisplayOn;
                 _keepDisplayItem.Checked = _keepDisplayOn;
+                SaveSetting("KeepDisplayOn", _keepDisplayOn);
                 if (_isAwakeEnabled)
                 {
                     ApplySleepState();
@@ -155,6 +161,38 @@ namespace KeepAwake
                     _notifyIcon.Icon = _pausedIcon;
                     _notifyIcon.Text = "KeepAwake：已暂停（允许系统睡眠）";
                 }
+            }
+
+            private static bool LoadSetting(string name, bool defaultValue)
+            {
+                try
+                {
+                    using (RegistryKey key = Registry.CurrentUser.OpenSubKey(SettingsRegistryPath, false))
+                    {
+                        if (key == null) return defaultValue;
+                        object val = key.GetValue(name);
+                        return val is int ? ((int)val) != 0 : defaultValue;
+                    }
+                }
+                catch
+                {
+                    return defaultValue;
+                }
+            }
+
+            private static void SaveSetting(string name, bool value)
+            {
+                try
+                {
+                    using (RegistryKey key = Registry.CurrentUser.CreateSubKey(SettingsRegistryPath))
+                    {
+                        if (key != null)
+                        {
+                            key.SetValue(name, value ? 1 : 0, RegistryValueKind.DWord);
+                        }
+                    }
+                }
+                catch { }
             }
 
             private static bool IsAutoStartEnabled()
