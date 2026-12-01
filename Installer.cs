@@ -12,9 +12,10 @@ namespace KeepAwakeSetup
     internal static class Installer
     {
         private const string AppName = "KeepAwake";
-        private const string AppVersion = "1.0.3";
+        private const string AppVersion = "1.0.4";
         private const string RepoUrl = "https://github.com/ovoME/KeepAwake";
         private const string RunRegistryPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
+        private const string SettingsRegistryPath = @"Software\KeepAwake";
         private const string UninstallRegistryPath = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\KeepAwake";
 
         [STAThread]
@@ -41,17 +42,23 @@ namespace KeepAwakeSetup
 
         private sealed class SetupForm : Form
         {
+            private readonly Label _titleLabel;
+            private readonly Label _pathLabel;
+            private readonly ComboBox _langCombo;
             private readonly TextBox _pathBox;
+            private readonly Button _browseBtn;
             private readonly CheckBox _desktopShortcutCheck;
             private readonly CheckBox _startMenuCheck;
             private readonly CheckBox _autoStartCheck;
             private readonly CheckBox _launchAfterCheck;
+            private readonly LinkLabel _repoLink;
             private readonly Button _installBtn;
             private readonly Button _uninstallBtn;
 
+            private bool IsEnglish { get { return _langCombo.SelectedIndex == 1; } }
+
             public SetupForm()
             {
-                Text = "KeepAwake 安装程序 v" + AppVersion;
                 FormBorderStyle = FormBorderStyle.FixedDialog;
                 MaximizeBox = false;
                 StartPosition = FormStartPosition.CenterScreen;
@@ -63,17 +70,25 @@ namespace KeepAwakeSetup
                     Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                     AppName);
 
-                var titleLabel = new Label
+                _titleLabel = new Label
                 {
-                    Text = "KeepAwake 托盘防休眠小工具",
                     Font = new Font("Microsoft YaHei UI", 12f, FontStyle.Bold),
                     Location = new Point(20, 16),
                     AutoSize = true
                 };
 
-                var pathLabel = new Label
+                _langCombo = new ComboBox
                 {
-                    Text = "安装目录：",
+                    DropDownStyle = ComboBoxStyle.DropDownList,
+                    Location = new Point(325, 16),
+                    Size = new Size(95, 25)
+                };
+                _langCombo.Items.AddRange(new object[] { "简体中文", "English" });
+                _langCombo.SelectedIndex = 0;
+                _langCombo.SelectedIndexChanged += (s, e) => ApplyLanguage();
+
+                _pathLabel = new Label
+                {
                     Location = new Point(20, 56),
                     AutoSize = true
                 };
@@ -85,13 +100,12 @@ namespace KeepAwakeSetup
                     Size = new Size(315, 25)
                 };
 
-                var browseBtn = new Button
+                _browseBtn = new Button
                 {
-                    Text = "浏览...",
                     Location = new Point(345, 79),
                     Size = new Size(75, 27)
                 };
-                browseBtn.Click += (s, e) =>
+                _browseBtn.Click += (s, e) =>
                 {
                     using (var dlg = new FolderBrowserDialog { SelectedPath = _pathBox.Text })
                     {
@@ -104,7 +118,6 @@ namespace KeepAwakeSetup
 
                 _desktopShortcutCheck = new CheckBox
                 {
-                    Text = "创建桌面快捷方式",
                     Checked = true,
                     Location = new Point(20, 120),
                     AutoSize = true
@@ -112,7 +125,6 @@ namespace KeepAwakeSetup
 
                 _startMenuCheck = new CheckBox
                 {
-                    Text = "添加到开始菜单",
                     Checked = true,
                     Location = new Point(20, 148),
                     AutoSize = true
@@ -120,7 +132,6 @@ namespace KeepAwakeSetup
 
                 _autoStartCheck = new CheckBox
                 {
-                    Text = "开机自启动",
                     Checked = true,
                     Location = new Point(20, 176),
                     AutoSize = true
@@ -128,26 +139,23 @@ namespace KeepAwakeSetup
 
                 _launchAfterCheck = new CheckBox
                 {
-                    Text = "安装完成后立即启动",
                     Checked = true,
                     Location = new Point(20, 204),
                     AutoSize = true
                 };
 
-                var repoLink = new LinkLabel
+                _repoLink = new LinkLabel
                 {
-                    Text = "GitHub 项目主页",
                     Location = new Point(20, 248),
                     AutoSize = true
                 };
-                repoLink.LinkClicked += (s, e) =>
+                _repoLink.LinkClicked += (s, e) =>
                 {
                     try { Process.Start(RepoUrl); } catch { }
                 };
 
                 _installBtn = new Button
                 {
-                    Text = "安装 / 更新",
                     Location = new Point(215, 240),
                     Size = new Size(105, 32)
                 };
@@ -155,7 +163,6 @@ namespace KeepAwakeSetup
 
                 _uninstallBtn = new Button
                 {
-                    Text = "卸载",
                     Location = new Point(330, 240),
                     Size = new Size(90, 32)
                 };
@@ -163,10 +170,28 @@ namespace KeepAwakeSetup
 
                 Controls.AddRange(new Control[]
                 {
-                    titleLabel, pathLabel, _pathBox, browseBtn,
+                    _titleLabel, _langCombo, _pathLabel, _pathBox, _browseBtn,
                     _desktopShortcutCheck, _startMenuCheck, _autoStartCheck, _launchAfterCheck,
-                    repoLink, _installBtn, _uninstallBtn
+                    _repoLink, _installBtn, _uninstallBtn
                 });
+
+                ApplyLanguage();
+            }
+
+            private void ApplyLanguage()
+            {
+                bool en = IsEnglish;
+                Text = (en ? "KeepAwake Setup v" : "KeepAwake 安装程序 v") + AppVersion;
+                _titleLabel.Text = en ? "KeepAwake Tray Utility" : "KeepAwake 托盘防休眠小工具";
+                _pathLabel.Text = en ? "Install Location:" : "安装目录：";
+                _browseBtn.Text = en ? "Browse..." : "浏览...";
+                _desktopShortcutCheck.Text = en ? "Create Desktop Shortcut" : "创建桌面快捷方式";
+                _startMenuCheck.Text = en ? "Add to Start Menu" : "添加到开始菜单";
+                _autoStartCheck.Text = en ? "Run at Startup" : "开机自启动";
+                _launchAfterCheck.Text = en ? "Launch after installation" : "安装完成后立即启动";
+                _repoLink.Text = en ? "GitHub Project" : "GitHub 项目主页";
+                _installBtn.Text = en ? "Install / Update" : "安装 / 更新";
+                _uninstallBtn.Text = en ? "Uninstall" : "卸载";
             }
 
             private void OnInstallClick(object sender, EventArgs e)
@@ -208,12 +233,21 @@ namespace KeepAwakeSetup
 
                     SetAutoStart(_autoStartCheck.Checked, exePath);
 
+                    using (RegistryKey settingsKey = Registry.CurrentUser.CreateSubKey(SettingsRegistryPath))
+                    {
+                        if (settingsKey != null)
+                        {
+                            settingsKey.SetValue("Language", IsEnglish ? "en" : "zh");
+                        }
+                    }
+
                     if (_launchAfterCheck.Checked)
                     {
                         Process.Start(new ProcessStartInfo(exePath) { WorkingDirectory = installDir });
                     }
 
-                    MessageBox.Show("KeepAwake 安装成功！", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    MessageBox.Show(IsEnglish ? "KeepAwake installed successfully!" : "KeepAwake 安装成功！",
+                        Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
                     Close();
                 }
                 catch (Exception ex)

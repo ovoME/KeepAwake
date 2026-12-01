@@ -12,7 +12,7 @@ namespace KeepAwake
     internal static class Program
     {
         private const string AppName = "KeepAwake";
-        private const string AppVersion = "v1.0.3";
+        private const string AppVersion = "v1.0.4";
         private const string RepoUrl = "https://github.com/ovoME/KeepAwake";
         private const string RunRegistryPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
         private const string SettingsRegistryPath = @"Software\KeepAwake";
@@ -51,49 +51,61 @@ namespace KeepAwake
             private readonly ToolStripMenuItem _toggleAwakeItem;
             private readonly ToolStripMenuItem _keepDisplayItem;
             private readonly ToolStripMenuItem _autoStartItem;
+            private readonly ToolStripMenuItem _langMenuItem;
+            private readonly ToolStripMenuItem _langZhItem;
+            private readonly ToolStripMenuItem _langEnItem;
+            private readonly ToolStripMenuItem _aboutItem;
+            private readonly ToolStripMenuItem _exitItem;
             private readonly Icon _activeIcon;
             private readonly Icon _pausedIcon;
 
             private bool _isAwakeEnabled = true;
             private bool _keepDisplayOn = true;
+            private bool _isEnglish = false;
 
             public TrayApplicationContext()
             {
                 _isAwakeEnabled = LoadSetting("AwakeEnabled", true);
                 _keepDisplayOn = LoadSetting("KeepDisplayOn", true);
+                _isEnglish = LoadLanguage() == "en";
 
                 _activeIcon = CreateTrayIcon(true);
                 _pausedIcon = CreateTrayIcon(false);
 
-                _toggleAwakeItem = new ToolStripMenuItem("启用防休眠", null, OnToggleAwake)
+                _toggleAwakeItem = new ToolStripMenuItem(string.Empty, null, OnToggleAwake)
                 {
                     Checked = _isAwakeEnabled
                 };
 
-                _keepDisplayItem = new ToolStripMenuItem("同时保持屏幕常亮", null, OnToggleKeepDisplay)
+                _keepDisplayItem = new ToolStripMenuItem(string.Empty, null, OnToggleKeepDisplay)
                 {
                     Checked = _keepDisplayOn
                 };
 
-                _autoStartItem = new ToolStripMenuItem("开机自启动", null, OnToggleAutoStart)
+                _autoStartItem = new ToolStripMenuItem(string.Empty, null, OnToggleAutoStart)
                 {
                     Checked = IsAutoStartEnabled()
                 };
 
-                var aboutItem = new ToolStripMenuItem("项目主页 (" + AppVersion + ")", null, (s, e) =>
+                _langZhItem = new ToolStripMenuItem("简体中文", null, (s, e) => SetLanguage(false));
+                _langEnItem = new ToolStripMenuItem("English", null, (s, e) => SetLanguage(true));
+                _langMenuItem = new ToolStripMenuItem(string.Empty, null, new ToolStripItem[] { _langZhItem, _langEnItem });
+
+                _aboutItem = new ToolStripMenuItem(string.Empty, null, (s, e) =>
                 {
                     try { Process.Start(RepoUrl); } catch { }
                 });
-                var exitItem = new ToolStripMenuItem("退出", null, OnExit);
+                _exitItem = new ToolStripMenuItem(string.Empty, null, OnExit);
 
                 var contextMenu = new ContextMenuStrip();
                 contextMenu.Items.Add(_toggleAwakeItem);
                 contextMenu.Items.Add(_keepDisplayItem);
                 contextMenu.Items.Add(new ToolStripSeparator());
                 contextMenu.Items.Add(_autoStartItem);
+                contextMenu.Items.Add(_langMenuItem);
                 contextMenu.Items.Add(new ToolStripSeparator());
-                contextMenu.Items.Add(aboutItem);
-                contextMenu.Items.Add(exitItem);
+                contextMenu.Items.Add(_aboutItem);
+                contextMenu.Items.Add(_exitItem);
 
                 _notifyIcon = new NotifyIcon
                 {
@@ -102,6 +114,7 @@ namespace KeepAwake
                 };
                 _notifyIcon.MouseDoubleClick += OnTrayDoubleClick;
 
+                ApplyLanguage();
                 ApplySleepState();
             }
 
@@ -146,6 +159,49 @@ namespace KeepAwake
                 }
             }
 
+            private void SetLanguage(bool isEnglish)
+            {
+                _isEnglish = isEnglish;
+                try
+                {
+                    using (RegistryKey key = Registry.CurrentUser.CreateSubKey(SettingsRegistryPath))
+                    {
+                        if (key != null) key.SetValue("Language", isEnglish ? "en" : "zh");
+                    }
+                }
+                catch { }
+                ApplyLanguage();
+                ApplySleepState();
+            }
+
+            private void ApplyLanguage()
+            {
+                _langZhItem.Checked = !_isEnglish;
+                _langEnItem.Checked = _isEnglish;
+                _toggleAwakeItem.Text = _isEnglish ? "Keep Awake" : "启用防休眠";
+                _keepDisplayItem.Text = _isEnglish ? "Keep Display On" : "同时保持屏幕常亮";
+                _autoStartItem.Text = _isEnglish ? "Run at Startup" : "开机自启动";
+                _langMenuItem.Text = _isEnglish ? "Language" : "语言 / Language";
+                _aboutItem.Text = (_isEnglish ? "Project Home (" : "项目主页 (") + AppVersion + ")";
+                _exitItem.Text = _isEnglish ? "Exit" : "退出";
+            }
+
+            private static string LoadLanguage()
+            {
+                try
+                {
+                    using (RegistryKey key = Registry.CurrentUser.OpenSubKey(SettingsRegistryPath, false))
+                    {
+                        object val = key != null ? key.GetValue("Language") : null;
+                        return val != null ? val.ToString() : "zh";
+                    }
+                }
+                catch
+                {
+                    return "zh";
+                }
+            }
+
             private void ApplySleepState()
             {
                 _keepDisplayItem.Enabled = _isAwakeEnabled;
@@ -159,15 +215,26 @@ namespace KeepAwake
                     }
                     SetThreadExecutionState(flags);
                     _notifyIcon.Icon = _activeIcon;
-                    _notifyIcon.Text = _keepDisplayOn
-                        ? "KeepAwake：防休眠已开启（保持屏幕常亮）"
-                        : "KeepAwake：防休眠已开启（仅阻止系统睡眠）";
+                    if (_isEnglish)
+                    {
+                        _notifyIcon.Text = _keepDisplayOn
+                            ? "KeepAwake: Active (Keep Display On)"
+                            : "KeepAwake: Active (System Only)";
+                    }
+                    else
+                    {
+                        _notifyIcon.Text = _keepDisplayOn
+                            ? "KeepAwake：防休眠已开启（保持屏幕常亮）"
+                            : "KeepAwake：防休眠已开启（仅阻止系统睡眠）";
+                    }
                 }
                 else
                 {
                     SetThreadExecutionState(ES_CONTINUOUS);
                     _notifyIcon.Icon = _pausedIcon;
-                    _notifyIcon.Text = "KeepAwake：已暂停（允许系统睡眠）";
+                    _notifyIcon.Text = _isEnglish
+                        ? "KeepAwake: Paused (Sleep Allowed)"
+                        : "KeepAwake：已暂停（允许系统睡眠）";
                 }
             }
 
