@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Runtime.InteropServices;
@@ -11,6 +12,8 @@ namespace KeepAwake
     internal static class Program
     {
         private const string AppName = "KeepAwake";
+        private const string AppVersion = "v1.0.3";
+        private const string RepoUrl = "https://github.com/ovoME/KeepAwake";
         private const string RunRegistryPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
         private const string SettingsRegistryPath = @"Software\KeepAwake";
 
@@ -77,6 +80,10 @@ namespace KeepAwake
                     Checked = IsAutoStartEnabled()
                 };
 
+                var aboutItem = new ToolStripMenuItem("项目主页 (" + AppVersion + ")", null, (s, e) =>
+                {
+                    try { Process.Start(RepoUrl); } catch { }
+                });
                 var exitItem = new ToolStripMenuItem("退出", null, OnExit);
 
                 var contextMenu = new ContextMenuStrip();
@@ -85,6 +92,7 @@ namespace KeepAwake
                 contextMenu.Items.Add(new ToolStripSeparator());
                 contextMenu.Items.Add(_autoStartItem);
                 contextMenu.Items.Add(new ToolStripSeparator());
+                contextMenu.Items.Add(aboutItem);
                 contextMenu.Items.Add(exitItem);
 
                 _notifyIcon = new NotifyIcon

@@ -12,6 +12,8 @@ namespace KeepAwakeSetup
     internal static class Installer
     {
         private const string AppName = "KeepAwake";
+        private const string AppVersion = "1.0.3";
+        private const string RepoUrl = "https://github.com/ovoME/KeepAwake";
         private const string RunRegistryPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
         private const string UninstallRegistryPath = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\KeepAwake";
 
@@ -49,7 +51,7 @@ namespace KeepAwakeSetup
 
             public SetupForm()
             {
-                Text = "KeepAwake 安装程序";
+                Text = "KeepAwake 安装程序 v" + AppVersion;
                 FormBorderStyle = FormBorderStyle.FixedDialog;
                 MaximizeBox = false;
                 StartPosition = FormStartPosition.CenterScreen;
@@ -132,6 +134,17 @@ namespace KeepAwakeSetup
                     AutoSize = true
                 };
 
+                var repoLink = new LinkLabel
+                {
+                    Text = "GitHub 项目主页",
+                    Location = new Point(20, 248),
+                    AutoSize = true
+                };
+                repoLink.LinkClicked += (s, e) =>
+                {
+                    try { Process.Start(RepoUrl); } catch { }
+                };
+
                 _installBtn = new Button
                 {
                     Text = "安装 / 更新",
@@ -152,7 +165,7 @@ namespace KeepAwakeSetup
                 {
                     titleLabel, pathLabel, _pathBox, browseBtn,
                     _desktopShortcutCheck, _startMenuCheck, _autoStartCheck, _launchAfterCheck,
-                    _installBtn, _uninstallBtn
+                    repoLink, _installBtn, _uninstallBtn
                 });
             }
 
@@ -288,7 +301,7 @@ namespace KeepAwakeSetup
             {
                 if (key == null) return;
                 key.SetValue("DisplayName", "KeepAwake 托盘防休眠小工具");
-                key.SetValue("DisplayVersion", "1.0.2");
+                key.SetValue("DisplayVersion", AppVersion);
                 key.SetValue("Publisher", "KeepAwake");
                 key.SetValue("InstallLocation", installDir);
                 key.SetValue("DisplayIcon", exePath);
